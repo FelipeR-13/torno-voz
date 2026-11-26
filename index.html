@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Apontamento Torno</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1b1f27;
+    --card2: #262c37;
+    --txt: #ffffff;
+    --muted: #c3cad5;
+    --pri: #ffc400;
+    --pri-txt: #111111;
+    --ok: #22c55e;
+    --err: #ff4d4d;
+    --line: #444d5c;
+    --sel: #2f80ff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 20px; line-height: 1.35;
+  }
+  body { min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+  h2 { font-size: 1.4rem; margin: 20px 0 10px; }
+  h3 { font-size: 1.15rem; margin: 18px 0 8px; color: var(--muted); }
+
+  button {
+    font: inherit; font-weight: 800; font-size: 1.15rem; cursor: pointer;
+    border: 0; border-radius: 14px; min-height: 64px; padding: 0 20px;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-pri { background: var(--pri); color: var(--pri-txt); }
+  .btn-ok { background: var(--ok); color: #04210e; }
+  .btn-sec { background: var(--card2); color: var(--txt); border: 3px solid var(--line); }
+  .btn-perigo { background: var(--err); color: #fff; }
+  .bloco { width: 100%; display: block; }
+  .linha-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: #000; border-bottom: 3px solid var(--line); }
+  nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px; max-width: 720px; margin: 0 auto; }
+  nav button { background: transparent; color: var(--muted); font-size: 1.05rem; padding: 0 6px; }
+  nav button.ativo { background: var(--pri); color: var(--pri-txt); }
+
+  main { max-width: 720px; margin: 0 auto; padding: 16px; }
+  .tela { display: none; }
+  .tela.ativa { display: block; }
+
+  .mini { text-align: center; font-size: 1.15rem; font-weight: 700; color: var(--muted); }
+  .mini b { color: var(--txt); }
+  #btnMic {
+    display: flex; align-items: center; justify-content: center;
+    margin: 22px auto 14px; width: min(68vw, 280px); height: min(68vw, 280px);
+    border-radius: 50%; background: var(--pri); color: #111; padding: 0;
+    box-shadow: 0 0 0 12px rgba(255, 196, 0, 0.15);
+  }
+  #btnMic svg { width: 46%; height: 46%; }
+  #btnMic.ouvindo { background: var(--err); color: #fff; animation: pulso 1.1s infinite; }
+  @keyframes pulso {
+    0% { box-shadow: 0 0 0 0 rgba(255, 77, 77, 0.7); }
+    100% { box-shadow: 0 0 0 34px rgba(255, 77, 77, 0); }
+  }
+  .instrucao { text-align: center; font-size: 1.35rem; font-weight: 800; margin: 6px 0; }
+  .exemplo { text-align: center; color: var(--muted); margin: 4px 0 0; }
+  .ouvido {
+    background: var(--card); border: 3px solid var(--line); border-radius: 14px;
+    padding: 14px; min-height: 64px; margin: 18px 0; font-size: 1.25rem;
+  }
+  .ouvido:empty { display: none; }
+  .ouvido small { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 700; }
+  .aviso {
+    background: #3d2a00; border: 3px solid var(--pri); border-radius: 14px;
+    padding: 14px; margin: 12px 0; font-weight: 700;
+  }
+  .aviso:empty { display: none; }
+  .aviso.vermelho { background: #3b0d0d; border-color: var(--err); }
+
+  /* Janelas (modais) */
+  .modal {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88); z-index: 20;
+    display: none; overflow-y: auto; padding: 16px;
+  }
+  .modal.aberto { display: block; }
+  #modalDialogo { z-index: 40; }
+  .caixa {
+    background: var(--card); border: 3px solid var(--line); border-radius: 18px;
+    padding: 20px; width: 100%; max-width: 600px; margin: 0 auto;
+  }
+  .caixa h2 { margin-top: 0; }
+
+  .cartao-dados { display: grid; gap: 10px; }
+  .cartao-dados div { background: var(--card2); border-radius: 12px; padding: 12px 14px; }
+  .cartao-dados span { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+  .cartao-dados b { font-size: 1.7rem; }
+  .cartao-dados .destaque { background: #3d2a00; border: 3px solid var(--pri); }
+  .texto-ouvido { color: var(--muted); font-style: italic; margin-top: 12px; }
+
+  /* Formulário */
+  .campo { margin: 18px 0; }
+  .campo > label, .campo > .rotulo { display: block; font-weight: 800; font-size: 1.15rem; margin-bottom: 8px; }
+  .grade-esp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px; border: 3px solid transparent; border-radius: 16px; }
+  .grade-esp button { background: var(--card2); color: var(--txt); border: 3px solid var(--line); font-size: 1.2rem; }
+  .grade-esp button.sel { background: var(--sel); border-color: #fff; color: #fff; }
+  .grade-esp button.sel::before { content: "✔ "; }
+  input[type="text"], input[type="date"] {
+    width: 100%; min-height: 64px; font: inherit; font-size: 1.6rem; font-weight: 700;
+    background: #07090c; color: #fff; border: 3px solid var(--line); border-radius: 12px; padding: 0 14px;
+  }
+  input[type="date"] { font-size: 1.2rem; }
+  input:focus { outline: none; border-color: var(--pri); }
+  .campo.erro input, .campo.erro .grade-esp { border-color: var(--err); background: #2a0b0b; }
+  .msg-erro { color: var(--err); font-weight: 800; margin-top: 6px; }
+  .msg-erro:empty { display: none; }
+  .previa { font-size: 1.3rem; font-weight: 800; text-align: center; padding: 12px; background: var(--card2); border-radius: 12px; }
+
+  /* Resumo e lista */
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 12px; }
+  .kpi span { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 700; }
+  .kpi b { font-size: 1.6rem; }
+  .kpi.grande { grid-column: 1 / -1; border-color: var(--pri); }
+  .kpi.grande b { font-size: 2.2rem; color: var(--pri); }
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  th, td { text-align: left; padding: 10px 6px; border-bottom: 2px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-size: 0.85rem; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  .tabela-rolar { overflow-x: auto; }
+  .reg {
+    background: var(--card); border: 3px solid var(--line); border-radius: 14px;
+    padding: 12px; margin: 10px 0; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+  }
+  .reg .l1 { font-weight: 800; font-size: 1.2rem; }
+  .reg .l2 { font-size: 1.1rem; }
+  .reg .l3 { color: var(--muted); font-size: 0.85rem; }
+  .reg button { min-width: 64px; padding: 0 14px; font-size: 1rem; }
+  .vazio { color: var(--muted); text-align: center; padding: 24px 0; }
+
+  .lista-esp { list-style: none; padding: 0; margin: 0; }
+  .lista-esp li {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: var(--card); border: 3px solid var(--line); border-radius: 14px; padding: 6px 6px 6px 16px; margin: 8px 0;
+    font-size: 1.25rem; font-weight: 700;
+  }
+  .add-esp { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .add-esp input { font-size: 1.3rem; }
+  .datas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .datas label { font-weight: 700; color: var(--muted); font-size: 0.9rem; }
+  .sep { border: 0; border-top: 3px solid var(--line); margin: 28px 0; }
+  .teste-res td { font-size: 0.9rem; }
+  .teste-ok { color: var(--ok); font-weight: 800; }
+  .teste-parc { color: var(--pri); font-weight: 800; }
+  .teste-erro { color: var(--err); font-weight: 800; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: var(--ok); color: #04210e; font-weight: 800; font-size: 1.25rem;
+    padding: 16px 24px; border-radius: 14px; z-index: 50; display: none; max-width: 92vw; text-align: center;
+  }
+  #toast.mostrar { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <nav>
+    <button type="button" data-tela="registrar" class="ativo">Registrar</button>
+    <button type="button" data-tela="hoje">Hoje</button>
+    <button type="button" data-tela="config">Config.</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ===================== TELA REGISTRAR ===================== -->
+  <section id="tela-registrar" class="tela ativa">
+    <div class="mini" id="miniResumo"></div>
+    <div class="aviso" id="avisoVoz"></div>
+
+    <button type="button" id="btnMic" aria-label="Falar">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+      </svg>
+    </button>
+    <p class="instrucao" id="txtInstrucao">Toque e fale</p>
+    <p class="exemplo">Ex.: "Paricá, entrada 0,42, saída 0,25"</p>
+
+    <div class="ouvido" id="ouvido"></div>
+
+    <button type="button" class="btn-sec bloco" id="btnManual" style="margin-top:18px">⌨ Digitar manualmente</button>
+  </section>
+
+  <!-- ===================== TELA HOJE ===================== -->
+  <section id="tela-hoje" class="tela">
+    <h2 id="tituloHoje">Resumo de hoje</h2>
+    <div class="kpis" id="kpis"></div>
+    <h3>Rendimento por espécie</h3>
+    <div class="tabela-rolar" id="porEspecie"></div>
+    <h2>Toras registradas</h2>
+    <div id="listaHoje"></div>
+  </section>
+
+  <!-- ===================== TELA CONFIG ===================== -->
+  <section id="tela-config" class="tela">
+    <h2>Espécies</h2>
+    <ul class="lista-esp" id="listaEsp"></ul>
+    <div class="add-esp">
+      <input type="text" id="novaEsp" placeholder="Nova espécie" autocomplete="off">
+      <button type="button" class="btn-pri" id="btnAddEsp">Adicionar</button>
+    </div>
+
+    <hr class="sep">
+    <h2>Exportar CSV (Excel)</h2>
+    <div class="datas">
+      <div><label for="expDe">De</label><input type="date" id="expDe"></div>
+      <div><label for="expAte">Até</label><input type="date" id="expAte"></div>
+    </div>
+    <div class="linha-btns">
+      <button type="button" class="btn-sec" id="btnExpPeriodo">Exportar período</button>
+      <button type="button" class="btn-pri" id="btnExpTudo">Exportar tudo</button>
+    </div>
+
+    <hr class="sep">
+    <h2>Testes</h2>
+    <p class="exemplo" style="text-align:left">Simular uma frase falada (sem microfone). Segue o mesmo caminho da voz.</p>
+    <div class="add-esp">
+      <input type="text" id="fraseSimulada" placeholder="Paricá entrada 0,42 saída 0,25" autocomplete="off">
+      <button type="button" class="btn-pri" id="btnSimular">Simular</button>
+    </div>
+    <button type="button" class="btn-sec bloco" id="btnTestes" style="margin-top:14px">Testar leitor com frases de exemplo</button>
+    <div class="tabela-rolar" id="resTestes"></div>
+  </section>
+</main>
+
+<!-- ===================== CARTÃO DE CONFIRMAÇÃO ===================== -->
+<div class="modal" id="modalConfirmar">
+  <div class="caixa">
+    <h2>Confere?</h2>
+    <div class="cartao-dados" id="cartaoDados"></div>
+    <div class="texto-ouvido" id="cartaoTexto"></div>
+    <div class="linha-btns">
+      <button type="button" class="btn-sec" id="btnNaoE">Não é isso</button>
+      <button type="button" class="btn-ok" id="btnConfirmar">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== FORMULÁRIO MANUAL ===================== -->
+<div class="modal" id="modalForm">
+  <div class="caixa">
+    <h2>Registrar tora</h2>
+    <div class="aviso" id="formAviso"></div>
+    <div class="texto-ouvido" id="formTexto"></div>
+
+    <div class="campo" id="campoEspecie">
+      <span class="rotulo">Espécie</span>
+      <div class="grade-esp" id="gradeEsp"></div>
+      <div class="msg-erro" id="erroEspecie"></div>
+    </div>
+    <div class="campo" id="campoEntrada">
+      <label for="inEntrada">Entrada da tora (m³)</label>
+      <input type="text" id="inEntrada" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      <div class="msg-erro" id="erroEntrada"></div>
+    </div>
+    <div class="campo" id="campoSaida">
+      <label for="inSaida">Saída em lâmina (m³)</label>
+      <input type="text" id="inSaida" inputmode="decimal" autocomplete="off" placeholder="0,00">
+      <div class="msg-erro" id="erroSaida"></div>
+    </div>
+    <div class="previa" id="previa">Rendimento: —</div>
+
+    <button type="button" class="btn-ok bloco" id="btnSalvar" style="margin-top:18px">Salvar</button>
+    <button type="button" class="btn-sec bloco" id="btnCancelarForm" style="margin-top:12px">Cancelar</button>
+  </div>
+</div>
+
+<!-- ===================== DIÁLOGO (Sim/Não) ===================== -->
+<div class="modal" id="modalDialogo">
+  <div class="caixa" style="margin-top:20vh">
+    <div id="dialogoMsg" style="font-size:1.3rem;font-weight:700"></div>
+    <div class="linha-btns" id="dialogoBtns">
+      <button type="button" class="btn-sec" id="dialogoNao">Não</button>
+      <button type="button" class="btn-pri" id="dialogoSim">Sim</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// =====================================================================
+// LEITOR DA FRASE (não usa a tela; pode ser testado separadamente)
+// =====================================================================
+// === LEITOR INICIO ===
+function normalizar(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+
+const NUM = new Map(Object.entries({
+  zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6,
+  sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, catorze: 14,
+  quatorze: 14, quinze: 15, dezesseis: 16, dezasseis: 16, dezessete: 17, dezoito: 18,
+  dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, cincoenta: 50,
+  sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100,
+  duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500,
+  seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900
+}));
+const PAL_ENTRADA = ['entrada', 'entrou', 'entra', 'entrando'];
+const PAL_SAIDA = ['saida', 'saiu', 'sai', 'saindo'];
+// palavras que podem aparecer entre a palavra-chave e o número ("entrada DE 0,42")
+const ENCHIMENTO = new Set(['de', 'do', 'da', 'foi', 'com', 'e', 'igual', 'a', 'o', 'em', 'volume', 'deu', 'teve', 'total']);
+
+function tokenizar(texto) {
+  let t = normalizar(texto);
+  t = t.replace(/metros?\s+cubicos?|m³|\bm3\b/g, ' ');
+  return t.match(/\d+(?:[.,]\d+)?|[a-z]+/g) || [];
+}
+
+// Lê um número inteiro (dígitos ou por extenso) a partir da posição i.
+function lerInteiro(tk, i) {
+  if (i >= tk.length) return null;
+  const t = tk[i];
+  if (/^\d/.test(t)) {
+    if (/[.,]/.test(t)) return { valor: parseFloat(t.replace(',', '.')), fim: i + 1, str: t, decimal: true };
+    return { valor: parseInt(t, 10), fim: i + 1, str: t };
+  }
+  if (!NUM.has(t)) return null;
+  let total = NUM.get(t), ultimo = total, j = i + 1;
+  while (j < tk.length) {
+    let k = j;
+    if (tk[k] === 'e') k++;
+    if (!NUM.has(tk[k])) break;
+    const v = NUM.get(tk[k]);
+    const pode = (ultimo >= 100 && ultimo % 100 === 0 && v > 0 && v < 100) ||   // cento e vinte
+                 (ultimo >= 20 && ultimo < 100 && ultimo % 10 === 0 && v > 0 && v < 10); // quarenta e dois
+    if (!pode) break;
+    total += v; ultimo = v; j = k + 1;
+  }
+  return { valor: total, fim: j, str: String(total) };
+}
+
+// Lê um número com decimais: "0,42", "0.42", "zero vírgula quarenta e dois",
+// "zero vírgula zero cinco", "um e meio", "042" (=0,42).
+function lerNumero(tk, i) {
+  const a = lerInteiro(tk, i);
+  if (!a) return null;
+  if (a.decimal) return { valor: a.valor, fim: a.fim };
+  // "042" ou "05" sem vírgula -> 0,42 / 0,5
+  if (/^0\d+$/.test(a.str)) return { valor: parseFloat('0.' + a.str.slice(1)), fim: a.fim };
+  const j = a.fim;
+  if (tk[j] === 'virgula' || tk[j] === 'ponto') {
+    let k = j + 1, zeros = '';
+    while (tk[k] === 'zero' || tk[k] === '0') { zeros += '0'; k++; }
+    // dígitos falados um a um: "quatro dois" -> 42
+    let seq = '', k2 = k;
+    while (k2 < tk.length && NUM.has(tk[k2]) && NUM.get(tk[k2]) > 0 && NUM.get(tk[k2]) < 10) { seq += NUM.get(tk[k2]); k2++; }
+    if (seq.length >= 2) return { valor: parseFloat(a.valor + '.' + zeros + seq), fim: k2 };
+    const b = lerInteiro(tk, k);
+    if (b && !b.decimal) return { valor: parseFloat(a.valor + '.' + zeros + b.str), fim: b.fim };
+    if (zeros) return { valor: parseFloat(a.valor + '.' + zeros), fim: k };
+    return { valor: a.valor, fim: j };
+  }
+  if (tk[j] === 'e' && tk[j + 1] === 'meio') return { valor: a.valor + 0.5, fim: j + 2 };
+  // "0 42" (o reconhecedor às vezes separa) -> 0,42
+  if (a.str === '0' && /^\d+$/.test(tk[j] || '')) return { valor: parseFloat('0.' + tk[j]), fim: j + 1 };
+  return { valor: a.valor, fim: j };
+}
+
+function numeroApos(tk, palavras) {
+  for (let i = 0; i < tk.length; i++) {
+    if (!palavras.includes(tk[i])) continue;
+    let j = i + 1, pulos = 0;
+    while (j < tk.length && ENCHIMENTO.has(tk[j]) && pulos < 3) { j++; pulos++; }
+    const n = lerNumero(tk, j);
+    if (n) return n.valor;
+  }
+  return null;
+}
+
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let ant = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) {
+      cur[j] = Math.min(ant[j] + 1, cur[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    ant = cur;
+  }
+  return ant[n];
+}
+
+function ehPalavraReservada(t) {
+  return /^\d/.test(t) || NUM.has(t) || PAL_ENTRADA.includes(t) || PAL_SAIDA.includes(t) ||
+         ENCHIMENTO.has(t) || t === 'virgula' || t === 'ponto' || t === 'meio';
+}
+
+// Procura a espécie comparando palavras (e grupos de até 3 palavras juntas,
+// p.ex. "pará cá" -> "paraca") com a lista, aceitando pequenas diferenças.
+function acharEspecie(tk, especies) {
+  const alvos = especies.map(e => ({ nome: e, n: normalizar(e).replace(/[^a-z0-9]/g, '') })).filter(a => a.n);
+  let melhor = null;
+  for (let i = 0; i < tk.length; i++) {
+    let junto = '';
+    for (let n = 0; n < 3 && i + n < tk.length; n++) {
+      if (ehPalavraReservada(tk[i + n])) break;
+      junto += tk[i + n];
+      if (junto.length < 3) continue;
+      for (const a of alvos) {
+        const lim = a.n.length <= 3 ? 0 : a.n.length <= 6 ? 1 : 2;
+        const d = levenshtein(junto, a.n);
+        if (d <= lim && (!melhor || d < melhor.d)) melhor = { nome: a.nome, d };
+      }
+    }
+  }
+  return melhor ? melhor.nome : null;
+}
+
+function todosNumeros(tk) {
+  const lista = [];
+  let i = 0;
+  while (i < tk.length) {
+    const n = lerNumero(tk, i);
+    if (n) { lista.push(n.valor); i = n.fim; } else i++;
+  }
+  return lista;
+}
+
+// Função principal: recebe o texto falado e devolve {especie, entrada, saida}
+function lerFrase(texto, especies) {
+  const tk = tokenizar(texto);
+  let entrada = numeroApos(tk, PAL_ENTRADA);
+  let saida = numeroApos(tk, PAL_SAIDA);
+  // Sem nenhuma palavra-chave mas com exatamente 2 números: 1º = entrada, 2º = saída
+  if (entrada === null && saida === null && !tk.some(t => PAL_ENTRADA.includes(t) || PAL_SAIDA.includes(t))) {
+    const nums = todosNumeros(tk);
+    if (nums.length === 2) { entrada = nums[0]; saida = nums[1]; }
+  }
+  return { especie: acharEspecie(tk, especies), entrada, saida };
+}
+
+function contarCampos(r) {
+  return (r.especie ? 1 : 0) + (r.entrada != null ? 1 : 0) + (r.saida != null ? 1 : 0);
+}
+
+// Validação comum (voz e manual)
+function validar(r) {
+  const erros = {};
+  if (!r.especie) erros.especie = 'Escolha a espécie';
+  if (r.entrada == null) erros.entrada = 'Informe a entrada';
+  else if (!(r.entrada > 0)) erros.entrada = 'Número inválido';
+  if (r.saida == null) erros.saida = 'Informe a saída';
+  else if (!(r.saida > 0)) erros.saida = 'Número inválido';
+  if (r.entrada > 0 && r.saida > 0 && r.saida > r.entrada) erros.saida = 'A saída não pode ser maior que a entrada';
+  const foraFaixa = r.entrada > 0 && (r.entrada < 0.05 || r.entrada > 5);
+  return { erros, ok: Object.keys(erros).length === 0, foraFaixa };
+}
+
+const FRASES_TESTE = [
+  'Paricá, entrada 0,42, saída 0,25',
+  'Eucalipto entrou zero vírgula cinquenta e saiu zero vírgula trinta',
+  'parica entrada 0.42 saida 0.25',
+  'Pinus entrada zero vírgula quarenta e dois saída zero vírgula vinte e cinco',
+  'teca entrou um vírgula dois e saiu zero vírgula oito',
+  'Pará cá entrada 0,38 saída 0,21',
+  'eucalipto entrada zero vírgula zero oito saída zero vírgula zero cinco',
+  'Pinus entrada de 0,6 metros cúbicos e saída de 0,35',
+  'PINOS ENTRA 0,6 SAI 0,35',
+  'eucalito entrou 0,5 saiu 0,3',
+  'pinus entrada um e meio saída zero vírgula nove',
+  'teca entrada zero vírgula quatro dois saída zero vírgula dois cinco',
+  'Paricá entrada 042 saída 025',
+  'Paricá 0,42 0,25',
+  'entrada 0,42 saída 0,25',
+  'Paricá entrada 0,42',
+  'Mogno entrada 0,40 saída 0,20',
+  'Pinus entrada 0,30 saída 0,45',
+  'Teca entrada 7 saída 3',
+  'Eucalipto entrada 0,02 saída 0,01',
+  'bom dia pessoal'
+];
+
+function testarLeitor(especiesLista) {
+  const nomes = { especie: 'espécie', entrada: 'entrada', saida: 'saída' };
+  return FRASES_TESTE.map(frase => {
+    const r = lerFrase(frase, especiesLista);
+    const n = contarCampos(r);
+    const v = validar(r);
+    let resultado, tipo;
+    if (n === 0) { resultado = 'Nada entendido → formulário em branco'; tipo = 'erro'; }
+    else if (n < 3) {
+      const falta = Object.keys(nomes).filter(k => r[k] == null).map(k => nomes[k]).join(', ');
+      resultado = 'Parcial → formulário (falta: ' + falta + ')'; tipo = 'parc';
+    }
+    else if (!v.ok) { resultado = 'Erro → formulário: ' + Object.values(v.erros).join('; '); tipo = 'erro'; }
+    else if (v.foraFaixa) { resultado = 'Cartão + pergunta "Valor fora do normal"'; tipo = 'parc'; }
+    else { resultado = 'OK → cartão de confirmação'; tipo = 'ok'; }
+    return {
+      frase, especie: r.especie, entrada: r.entrada, saida: r.saida,
+      rendimento: n === 3 && r.entrada > 0 ? r.saida / r.entrada * 100 : null,
+      resultado, tipo
+    };
+  });
+}
+// === LEITOR FIM ===
+
+// =====================================================================
+// DADOS (localStorage)
+// =====================================================================
+const CH_REG = 'torno_registros_v1';
+const CH_ESP = 'torno_especies_v1';
+const ESP_PADRAO = ['Paricá', 'Eucalipto', 'Pinus', 'Teca'];
+
+function lerJSON(chave, padrao) {
+  try { const v = localStorage.getItem(chave); return v ? JSON.parse(v) : padrao; }
+  catch (e) { return padrao; }
+}
+function gravarJSON(chave, valor) {
+  try { localStorage.setItem(chave, JSON.stringify(valor)); return true; }
+  catch (e) { dialogo('Não foi possível salvar no navegador. Verifique se não está em aba anônima.', { soOk: true }); return false; }
+}
+let registros = lerJSON(CH_REG, []);
+let especies = lerJSON(CH_ESP, null) || ESP_PADRAO.slice();
+function salvarRegistros() { return gravarJSON(CH_REG, registros); }
+function salvarEspecies() { return gravarJSON(CH_ESP, especies); }
+
+// =====================================================================
+// FORMATAÇÃO
+// =====================================================================
+const fmtVol = v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+const fmtPct = v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const arred = (v, c) => Math.round(v * Math.pow(10, c)) / Math.pow(10, c);
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function chaveData(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function hora(d, seg) {
+  return d.toLocaleTimeString('pt-BR', seg ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { hour: '2-digit', minute: '2-digit' });
+}
+function registrosDeHoje() {
+  const hoje = chaveData(new Date());
+  return registros.filter(r => chaveData(new Date(r.ts)) === hoje).sort((a, b) => (a.ts < b.ts ? 1 : -1));
+}
+// Converte o que foi digitado ("0,42" ou "0.42") em número
+function numCampo(s) {
+  s = String(s || '').trim().replace(/\s/g, '').replace(',', '.');
+  if (s === '') return null;
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+function numParaCampo(v) { return v == null ? '' : String(arred(v, 3)).replace('.', ','); }
+
+const $ = id => document.getElementById(id);
+
+// =====================================================================
+// AVISOS: toast e diálogo Sim/Não
+// =====================================================================
+let toastTimer = null;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('mostrar');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('mostrar'), 2500);
+}
+
+let dialogoResolver = null;
+function dialogo(html, op = {}) {
+  return new Promise(resolve => {
+    $('dialogoMsg').innerHTML = html;
+    $('dialogoSim').textContent = op.soOk ? 'OK' : (op.sim || 'Sim');
+    $('dialogoSim').className = op.perigo ? 'btn-perigo' : 'btn-pri';
+    $('dialogoNao').textContent = op.nao || 'Não';
+    $('dialogoNao').style.display = op.soOk ? 'none' : '';
+    $('dialogoBtns').style.gridTemplateColumns = op.soOk ? '1fr' : '1fr 1fr';
+    dialogoResolver = resolve;
+    $('modalDialogo').classList.add('aberto');
+  });
+}
+function fecharDialogo(resposta) {
+  $('modalDialogo').classList.remove('aberto');
+  if (dialogoResolver) { const r = dialogoResolver; dialogoResolver = null; r(resposta); }
+}
+$('dialogoSim').onclick = () => fecharDialogo(true);
+$('dialogoNao').onclick = () => fecharDialogo(false);
+
+function abrirModal(id) { $(id).classList.add('aberto'); $(id).scrollTop = 0; }
+function fecharModal(id) { $(id).classList.remove('aberto'); }
+
+// =====================================================================
+// NAVEGAÇÃO
+// =====================================================================
+function mostrarTela(nome) {
+  document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === 'tela-' + nome));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativo', b.dataset.tela === nome));
+  if (nome === 'hoje') renderHoje();
+  if (nome === 'config') renderConfig();
+  if (nome === 'registrar') atualizarMini();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => mostrarTela(b.dataset.tela));
+
+// =====================================================================
+// SALVAR REGISTRO
+// =====================================================================
+async function confirmarForaFaixa(d) {
+  return dialogo('Valor fora do normal:<br><b>entrada ' + fmtVol(d.entrada) + ' m³</b><br>(o normal é entre 0,05 e 5 m³).<br><br>Confirma?',
+    { sim: 'Sim, confirmo', nao: 'Corrigir' });
+}
+
+function salvarRegistro(d, origem) {
+  const reg = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    ts: new Date().toISOString(),
+    especie: d.especie,
+    entrada: arred(d.entrada, 3),
+    saida: arred(d.saida, 3),
+    rendimento: arred(d.saida / d.entrada * 100, 2),
+    origem: origem,
+    texto: d.texto || ''
+  };
+  registros.push(reg);
+  if (!salvarRegistros()) { registros.pop(); return false; }
+  if (navigator.vibrate) navigator.vibrate(120);
+  toast('✔ Salvo: ' + reg.especie + ' · ' + fmtPct(reg.rendimento) + '%');
+  $('ouvido').innerHTML = '';
+  atualizarMini();
+  return true;
+}
+
+function atualizarMini() {
+  const h = registrosDeHoje();
+  if (!h.length) { $('miniResumo').innerHTML = 'Hoje: nenhuma tora registrada'; return; }
+  const ent = h.reduce((s, r) => s + r.entrada, 0), sai = h.reduce((s, r) => s + r.saida, 0);
+  $('miniResumo').innerHTML = 'Hoje: <b>' + h.length + '</b> tora' + (h.length > 1 ? 's' : '') +
+    ' · Rendimento <b>' + fmtPct(sai / ent * 100) + '%</b>';
+}
+
+// =====================================================================
+// CARTÃO DE CONFIRMAÇÃO (voz entendeu tudo)
+// =====================================================================
+let pendente = null;
+function abrirConfirmacao(d) {
+  pendente = d;
+  $('cartaoDados').innerHTML =
+    '<div><span>Espécie</span><b>' + esc(d.especie) + '</b></div>' +
+    '<div><span>Entrada</span><b>' + fmtVol(d.entrada) + ' m³</b></div>' +
+    '<div><span>Saída</span><b>' + fmtVol(d.saida) + ' m³</b></div>' +
+    '<div class="destaque"><span>Rendimento</span><b>' + fmtPct(d.saida / d.entrada * 100) + '%</b></div>';
+  $('cartaoTexto').textContent = d.texto ? 'Ouvi: "' + d.texto + '"' : '';
+  abrirModal('modalConfirmar');
+}
+$('btnConfirmar').onclick = async () => {
+  const d = pendente;
+  const v = validar(d);
+  if (!v.ok) { fecharModal('modalConfirmar'); abrirForm(d, v.erros); return; }
+  if (v.foraFaixa && !(await confirmarForaFaixa(d))) {
+    fecharModal('modalConfirmar');
+    abrirForm(d, { entrada: 'Confira o valor da entrada' });
+    return;
+  }
+  if (salvarRegistro(d, 'voz')) fecharModal('modalConfirmar');
+};
+$('btnNaoE').onclick = () => {
+  fecharModal('modalConfirmar');
+  abrirForm(pendente, {}, 'Corrija o que estiver errado e toque em Salvar.');
+};
+
+// =====================================================================
+// FORMULÁRIO MANUAL
+// =====================================================================
+let formDados = { especie: null, texto: '' };
+
+function renderGradeEsp() {
+  const g = $('gradeEsp');
+  g.innerHTML = '';
+  especies.forEach(nome => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = nome;
+    if (nome === formDados.especie) b.classList.add('sel');
+    b.onclick = () => {
+      formDados.especie = nome;
+      renderGradeEsp();
+      marcarErro('Especie', '');
+    };
+    g.appendChild(b);
+  });
+}
+
+function marcarErro(campo, msg) {
+  $('campo' + campo).classList.toggle('erro', !!msg);
+  $('erro' + campo).textContent = msg || '';
+}
+function aplicarErros(erros) {
+  marcarErro('Especie', erros.especie);
+  marcarErro('Entrada', erros.entrada);
+  marcarErro('Saida', erros.saida);
+}
+
+function atualizarPrevia() {
+  const e = numCampo($('inEntrada').value), s = numCampo($('inSaida').value);
+  $('previa').textContent = (e > 0 && s > 0) ? 'Rendimento: ' + fmtPct(s / e * 100) + '%' : 'Rendimento: —';
+}
+$('inEntrada').oninput = () => { marcarErro('Entrada', ''); atualizarPrevia(); };
+$('inSaida').oninput = () => { marcarErro('Saida', ''); atualizarPrevia(); };
+
+function abrirForm(d = {}, erros = {}, aviso = '') {
+  formDados = { especie: especies.includes(d.especie) ? d.especie : null, texto: d.texto || '' };
+  renderGradeEsp();
+  $('inEntrada').value = numParaCampo(d.entrada);
+  $('inSaida').value = numParaCampo(d.saida);
+  $('formAviso').textContent = especies.length ? aviso : 'Nenhuma espécie cadastrada. Cadastre em Config.';
+  $('formTexto').textContent = d.texto ? 'Ouvi: "' + d.texto + '"' : '';
+  aplicarErros(erros);
+  atualizarPrevia();
+  abrirModal('modalForm');
+}
+
+$('btnSalvar').onclick = async () => {
+  const d = {
+    especie: formDados.especie,
+    entrada: numCampo($('inEntrada').value),
+    saida: numCampo($('inSaida').value),
+    texto: formDados.texto
+  };
+  const v = validar(d);
+  aplicarErros(v.erros);
+  if (!v.ok) {
+    const primeiro = v.erros.especie ? 'campoEspecie' : v.erros.entrada ? 'campoEntrada' : 'campoSaida';
+    $(primeiro).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (v.foraFaixa && !(await confirmarForaFaixa(d))) {
+    marcarErro('Entrada', 'Confira o valor da entrada');
+    $('inEntrada').focus();
+    return;
+  }
+  if (salvarRegistro(d, 'manual')) fecharModal('modalForm');
+};
+$('btnCancelarForm').onclick = () => fecharModal('modalForm');
+$('btnManual').onclick = () => abrirForm({});
+
+// =====================================================================
+// RESULTADO DA FRASE (voz ou simulação)
+// =====================================================================
+function mostrarOuvido(texto, provisorio) {
+  $('ouvido').innerHTML = '<small>' + (provisorio ? 'Ouvindo...' : 'Entendi:') + '</small>' + esc(texto);
+}
+
+function processarFrase(candidatos) {
+  // O reconhecedor devolve até 5 alternativas; usamos a que tiver mais campos.
+  let melhor = null;
+  candidatos.filter(t => t && t.trim()).forEach(t => {
+    const r = lerFrase(t, especies);
+    const n = contarCampos(r);
+    if (!melhor || n > melhor.n) melhor = { r, n, texto: t.trim() };
+  });
+  if (!melhor) { abrirForm({}, {}, 'Não entendi nada. Preencha abaixo.'); return; }
+  mostrarOuvido(melhor.texto);
+  const d = { ...melhor.r, texto: melhor.texto };
+  if (melhor.n === 3) {
+    const v = validar(d);
+    if (v.ok) abrirConfirmacao(d);
+    else abrirForm(d, v.erros, 'Tem algo errado. Corrija o campo em vermelho.');
+  } else if (melhor.n > 0) {
+    abrirForm(d, validar(d).erros, 'Entendi só uma parte. Complete os campos em vermelho.');
+  } else {
+    abrirForm({ texto: d.texto }, {}, 'Não entendi nada. Preencha abaixo.');
+  }
+}
+
+// =====================================================================
+// RECONHECIMENTO DE VOZ (Web Speech API)
+// =====================================================================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, ouvindo = false;
+
+function estadoMic(on) {
+  ouvindo = on;
+  $('btnMic').classList.toggle('ouvindo', on);
+  $('txtInstrucao').textContent = on ? 'Ouvindo... fale agora' : 'Toque e fale';
+}
+
+function iniciarVoz() {
+  if (ouvindo && rec) { rec.stop(); return; }
+  let finais = [], erroTratado = false;
+  rec = new SR();
+  rec.lang = 'pt-BR';
+  rec.interimResults = true;
+  rec.maxAlternatives = 5;
+  rec.continuous = false;
+
+  rec.onstart = () => { estadoMic(true); $('ouvido').innerHTML = ''; };
+  rec.onresult = e => {
+    let provisorio = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) finais[i] = Array.from(res).map(a => a.transcript);
+      else provisorio += res[0].transcript;
+    }
+    const jaFinal = finais.filter(Boolean).map(f => f[0]).join(' ');
+    mostrarOuvido((jaFinal + ' ' + provisorio).trim(), !!provisorio);
+  };
+  rec.onerror = e => {
+    erroTratado = true;
+    estadoMic(false);
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+      dialogo('O microfone foi bloqueado.<br><br>Toque no cadeado ao lado do endereço, permita o <b>Microfone</b> e tente de novo.<br><br>No celular, o site precisa estar em <b>https://</b>.', { soOk: true });
+    } else if (e.error === 'network') {
+      abrirForm({}, {}, 'Sem internet: a voz do Chrome precisa de internet. Use o formulário.');
+    } else if (e.error === 'no-speech') {
+      $('ouvido').innerHTML = '<small>Não ouvi nada.</small>Toque no microfone e fale de novo.';
+    } else if (e.error === 'audio-capture') {
+      dialogo('Nenhum microfone encontrado neste aparelho.', { soOk: true });
+    } else if (e.error !== 'aborted') {
+      $('ouvido').innerHTML = '<small>Erro na voz (' + esc(e.error) + ').</small>Tente de novo ou digite.';
+    }
+  };
+  rec.onend = () => {
+    estadoMic(false);
+    const lista = finais.filter(Boolean);
+    if (lista.length === 1) processarFrase(lista[0]);
+    else if (lista.length > 1) processarFrase([lista.map(f => f[0]).join(' ')]);
+    else if (!erroTratado) $('ouvido').innerHTML = '<small>Não ouvi nada.</small>Toque no microfone e fale de novo.';
+  };
+  try { rec.start(); }
+  catch (err) { estadoMic(false); }
+}
+
+if (SR) {
+  $('btnMic').onclick = iniciarVoz;
+  if (!window.isSecureContext) {
+    $('avisoVoz').textContent = 'Atenção: o microfone só funciona em endereço https:// (ou localhost).';
+  }
+} else {
+  $('avisoVoz').textContent = 'Este navegador não tem reconhecimento de voz. Use o Google Chrome. Por enquanto, registre pelo formulário.';
+  $('btnMic').style.display = 'none';
+  $('txtInstrucao').style.display = 'none';
+  document.querySelector('#tela-registrar .exemplo').style.display = 'none';
+  $('btnManual').textContent = '+ Registrar tora';
+  $('btnManual').className = 'btn-pri bloco';
+}
+
+// =====================================================================
+// TELA HOJE: resumo + lista
+// =====================================================================
+function renderHoje() {
+  const h = registrosDeHoje();
+  $('tituloHoje').textContent = 'Resumo de hoje · ' + new Date().toLocaleDateString('pt-BR');
+  const ent = h.reduce((s, r) => s + r.entrada, 0);
+  const sai = h.reduce((s, r) => s + r.saida, 0);
+  $('kpis').innerHTML =
+    '<div class="kpi grande"><span>Rendimento médio do dia</span><b>' + (ent > 0 ? fmtPct(sai / ent * 100) + '%' : '—') + '</b></div>' +
+    '<div class="kpi" style="grid-column:1 / -1"><span>Toras</span><b>' + h.length + '</b></div>' +
+    '<div class="kpi"><span>Entrada total</span><b>' + fmtVol(ent) + ' m³</b></div>' +
+    '<div class="kpi"><span>Saída total</span><b>' + fmtVol(sai) + ' m³</b></div>';
+
+  // por espécie
+  const grupos = {};
+  h.forEach(r => {
+    const g = grupos[r.especie] || (grupos[r.especie] = { n: 0, e: 0, s: 0 });
+    g.n++; g.e += r.entrada; g.s += r.saida;
+  });
+  const nomes = Object.keys(grupos).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  $('porEspecie').innerHTML = nomes.length
+    ? '<table><tr><th>Espécie</th><th class="num">Toras</th><th class="num">Entrada</th><th class="num">Saída</th><th class="num">Rend.</th></tr>' +
+      nomes.map(n => {
+        const g = grupos[n];
+        return '<tr><td><b>' + esc(n) + '</b></td><td class="num">' + g.n + '</td><td class="num">' + fmtVol(g.e) +
+               '</td><td class="num">' + fmtVol(g.s) + '</td><td class="num"><b>' + fmtPct(g.s / g.e * 100) + '%</b></td></tr>';
+      }).join('') + '</table>'
+    : '<p class="vazio">Sem dados ainda.</p>';
+
+  // lista
+  const lista = $('listaHoje');
+  lista.innerHTML = '';
+  if (!h.length) { lista.innerHTML = '<p class="vazio">Nenhuma tora registrada hoje.</p>'; return; }
+  h.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'reg';
+    div.innerHTML =
+      '<div><div class="l1">' + hora(new Date(r.ts)) + ' · ' + esc(r.especie) + '</div>' +
+      '<div class="l2">' + fmtVol(r.entrada) + ' → ' + fmtVol(r.saida) + ' m³ · <b>' + fmtPct(r.rendimento) + '%</b></div>' +
+      '<div class="l3">' + (r.origem === 'voz' ? '🎤 voz' : '⌨ manual') + (r.texto ? ' · "' + esc(r.texto) + '"' : '') + '</div></div>';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-sec';
+    b.textContent = 'Excluir';
+    b.onclick = () => excluirRegistro(r.id);
+    div.appendChild(b);
+    lista.appendChild(div);
+  });
+}
+
+async function excluirRegistro(id) {
+  const r = registros.find(x => x.id === id);
+  if (!r) return;
+  const ok = await dialogo('Excluir este registro?<br><br><b>' + hora(new Date(r.ts)) + ' · ' + esc(r.especie) + '</b><br>' +
+    fmtVol(r.entrada) + ' → ' + fmtVol(r.saida) + ' m³ · ' + fmtPct(r.rendimento) + '%',
+    { sim: 'Excluir', nao: 'Cancelar', perigo: true });
+  if (!ok) return;
+  registros = registros.filter(x => x.id !== id);
+  salvarRegistros();
+  renderHoje();
+  atualizarMini();
+  toast('Registro excluído');
+}
+
+// =====================================================================
+// CONFIGURAÇÕES: espécies
+// =====================================================================
+function renderConfig() {
+  const ul = $('listaEsp');
+  ul.innerHTML = '';
+  especies.forEach(nome => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = nome;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn-sec';
+    b.textContent = 'Remover';
+    b.onclick = () => removerEspecie(nome);
+    li.appendChild(span);
+    li.appendChild(b);
+    ul.appendChild(li);
+  });
+}
+async function removerEspecie(nome) {
+  if (especies.length <= 1) { dialogo('Precisa ter pelo menos uma espécie.', { soOk: true }); return; }
+  const ok = await dialogo('Remover a espécie <b>' + esc(nome) + '</b>?<br><br>Os registros já salvos não são apagados.',
+    { sim: 'Remover', nao: 'Cancelar', perigo: true });
+  if (!ok) return;
+  especies = especies.filter(e => e !== nome);
+  salvarEspecies();
+  renderConfig();
+}
+$('btnAddEsp').onclick = () => {
+  const nome = $('novaEsp').value.trim().replace(/\s+/g, ' ');
+  if (!nome) { $('novaEsp').focus(); return; }
+  if (especies.some(e => normalizar(e) === normalizar(nome))) { dialogo('Essa espécie já está na lista.', { soOk: true }); return; }
+  especies.push(nome);
+  salvarEspecies();
+  $('novaEsp').value = '';
+  renderConfig();
+  toast('Espécie adicionada: ' + nome);
+};
+$('novaEsp').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnAddEsp').click(); });
+
+// =====================================================================
+// EXPORTAR CSV (separador ";" e vírgula decimal — Excel em português)
+// =====================================================================
+function csvCampo(v) {
+  const s = String(v == null ? '' : v);
+  return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+const csvNum = (v, c) => Number(v).toFixed(c).replace('.', ',');
+
+function exportarCSV(de, ate) {
+  let lista = registros.slice().sort((a, b) => (a.ts < b.ts ? -1 : 1));
+  if (de) lista = lista.filter(r => chaveData(new Date(r.ts)) >= de);
+  if (ate) lista = lista.filter(r => chaveData(new Date(r.ts)) <= ate);
+  if (!lista.length) { dialogo('Nenhum registro nesse período.', { soOk: true }); return; }
+  const linhas = [['Data', 'Hora', 'Espécie', 'Entrada (m³)', 'Saída (m³)', 'Rendimento (%)', 'Origem', 'Texto reconhecido'].join(';')];
+  lista.forEach(r => {
+    const d = new Date(r.ts);
+    linhas.push([
+      d.toLocaleDateString('pt-BR'), hora(d, true), csvCampo(r.especie),
+      csvNum(r.entrada, 3), csvNum(r.saida, 3), csvNum(r.rendimento, 1),
+      r.origem, csvCampo(r.texto)
+    ].join(';'));
+  });
+  const blob = new Blob(['﻿' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const nome = 'apontamento_torno_' + (de || ate ? (de || 'inicio') + '_a_' + (ate || 'hoje') : 'tudo_' + chaveData(new Date())) + '.csv';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast('CSV gerado: ' + lista.length + ' registro' + (lista.length > 1 ? 's' : ''));
+}
+$('btnExpTudo').onclick = () => exportarCSV(null, null);
+$('btnExpPeriodo').onclick = () => {
+  const de = $('expDe').value, ate = $('expAte').value;
+  if (!de && !ate) { dialogo('Escolha a data "De" e/ou "Até".', { soOk: true }); return; }
+  if (de && ate && de > ate) { dialogo('A data "De" está depois da data "Até".', { soOk: true }); return; }
+  exportarCSV(de, ate);
+};
+
+// =====================================================================
+// TESTES
+// =====================================================================
+$('btnSimular').onclick = () => {
+  const t = $('fraseSimulada').value.trim();
+  if (!t) { $('fraseSimulada').focus(); return; }
+  mostrarTela('registrar');
+  processarFrase([t]);
+};
+$('fraseSimulada').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnSimular').click(); });
+
+function rodarTestes() {
+  const res = testarLeitor(especies);
+  const f = v => (v == null ? '<span class="teste-erro">—</span>' : fmtVol(v));
+  $('resTestes').innerHTML = '<table class="teste-res"><tr><th>Frase</th><th>Espécie</th><th class="num">Entr.</th><th class="num">Saída</th><th>Resultado</th></tr>' +
+    res.map(r => '<tr><td>' + esc(r.frase) + '</td><td>' + (r.especie ? esc(r.especie) : '<span class="teste-erro">—</span>') +
+      '</td><td class="num">' + f(r.entrada) + '</td><td class="num">' + f(r.saida) +
+      '</td><td class="teste-' + r.tipo + '">' + esc(r.resultado) + '</td></tr>').join('') + '</table>';
+  console.table(res);
+  return res;
+}
+$('btnTestes').onclick = rodarTestes;
+
+// =====================================================================
+// INÍCIO
+// =====================================================================
+atualizarMini();
+</script>
+</body>
+</html>
